@@ -1,0 +1,11 @@
+<?php
+
+namespace App\DTO;
+
+readonly class {{ name }}DTO
+{
+    public function __construct(
+    ) {
+        //
+    }
+}
