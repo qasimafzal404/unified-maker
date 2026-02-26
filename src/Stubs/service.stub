@@ -4,5 +4,11 @@ namespace {{ namespace }};
 
 class {{ class }}
 {
-    //
+    /**
+     * Handle the business logic.
+     */
+    public function execute(array $data)
+    {
+        // Add your implementation here
+    }
 }

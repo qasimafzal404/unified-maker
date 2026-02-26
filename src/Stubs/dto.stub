@@ -4,5 +4,27 @@ namespace {{ namespace }};
 
 class {{ class }}
 {
-    //
+    public function __construct(
+        // Add your properties here
+    ) {}
+
+    /**
+     * Map request data to DTO.
+     */
+    public static function fromRequest($request): self
+    {
+        return new self(
+            // $request->validated('name'),
+        );
+    }
+
+    /**
+     * Convert DTO to array.
+     */
+    public function toArray(): array
+    {
+        return [
+            // 'name' => $this->name,
+        ];
+    }
 }

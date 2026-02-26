@@ -4,5 +4,43 @@ namespace {{ namespace }};
 
 class {{ class }}
 {
-    //
+    /**
+     * Get all records.
+     */
+    public function all()
+    {
+        // return Model::all();
+    }
+
+    /**
+     * Find a record by ID.
+     */
+    public function find($id)
+    {
+        // return Model::find($id);
+    }
+
+    /**
+     * Create a new record.
+     */
+    public function create(array $data)
+    {
+        // return Model::create($data);
+    }
+
+    /**
+     * Update an existing record.
+     */
+    public function update($id, array $data)
+    {
+        // 
+    }
+
+    /**
+     * Delete a record.
+     */
+    public function delete($id)
+    {
+        //
+    }
 }
