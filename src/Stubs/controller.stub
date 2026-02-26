@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace {{ namespace }};
 
-class {{ name }}Controller extends Controller
+use App\Http\Controllers\Controller;
+
+class {{ class }} extends Controller
 {
     public function __construct()
     {
         //
     }
 }
-

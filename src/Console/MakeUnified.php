@@ -4,6 +4,7 @@ namespace Qasim404\UnifiedMaker\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\File;
 
 class MakeUnified extends Command
 {
@@ -17,6 +18,7 @@ class MakeUnified extends Command
         {--g|migration}
         {--t|trait}
         {--R|request}
+        {--f|force : Overwrite existing files}
         {--dto-path= : Custom path for DTO}
         {--service-path= : Custom path for Service}
         {--repository-path= : Custom path for Repository}
@@ -24,55 +26,62 @@ class MakeUnified extends Command
         {--trait-path= : Custom path for Trait}
     ';
 
-    protected $description = 'Generate multiple Laravel files at once';
+    protected $description = 'Generate multiple Laravel files at once with dynamic namespaces';
+
+    /**
+     * Configuration for generated types
+     */
+    protected $types = [
+        'service'    => ['suffix' => 'Service',    'dir' => 'Services',     'stub' => 'service.stub'],
+        'dto'        => ['suffix' => 'DTO',        'dir' => 'DTO',          'stub' => 'dto.stub'],
+        'repository' => ['suffix' => 'Repository', 'dir' => 'Repositories', 'stub' => 'repository.stub'],
+        'interface'  => ['suffix' => 'Interface',  'dir' => 'Interfaces',   'stub' => 'interface.stub'],
+        'trait'      => ['suffix' => 'Trait',      'dir' => 'Traits',       'stub' => 'trait.stub'],
+    ];
 
     public function handle()
     {
         $name = $this->argument('name');
+        $force = $this->option('force');
 
-        if ($this->option('controller'))
-            $this->call('make:controller', ['name' => "{$name}Controller"]);
+        // Handle Laravel Built-in commands
+        if ($this->option('controller')) {
+            $this->call('make:controller', [
+                'name' => "{$name}Controller",
+                '--force' => $force
+            ]);
+        }
 
-        if ($this->option('model'))
-            $this->call('make:model', ['name' => $name]);
+        if ($this->option('model')) {
+            $this->call('make:model', [
+                'name' => $name,
+                '--force' => $force
+            ]);
+        }
 
-        if ($this->option('migration'))
+        if ($this->option('migration')) {
             $this->call('make:migration', [
                 'name' => "create_" . Str::snake(Str::pluralStudly($name)) . "_table"
             ]);
-
-        if ($this->option('service')) {
-            $path = $this->option('service-path') ?: "Services/{$name}Service.php";
-            $path = $this->normalizePath($path, "{$name}Service.php");
-            $this->createFromStub($path, 'service.stub', $name);
         }
 
-        if ($this->option('dto')) {
-            $path = $this->option('dto-path') ?: "DTO/{$name}DTO.php";
-            $path = $this->normalizePath($path, "{$name}DTO.php");
-            $this->createFromStub($path, 'dto.stub', $name);
+        if ($this->option('request')) {
+            $this->call('make:request', [
+                'name' => "{$name}Request",
+                '--force' => $force
+            ]);
         }
 
-        if ($this->option('repository')) {
-            $path = $this->option('repository-path') ?: "Repositories/{$name}Repository.php";
-            $path = $this->normalizePath($path, "{$name}Repository.php");
-            $this->createFromStub($path, 'repository.stub', $name);
+        // Handle Custom Stub-based types
+        foreach ($this->types as $option => $config) {
+            if ($this->option($option)) {
+                $defaultPath = "{$config['dir']}/{$name}{$config['suffix']}.php";
+                $path = $this->option("{$option}-path") ?: $defaultPath;
+                $path = $this->normalizePath($path, "{$name}{$config['suffix']}.php");
+                
+                $this->createFromStub($path, $config['stub'], $name, $config['suffix']);
+            }
         }
-
-        if ($this->option('interface')) {
-            $path = $this->option('interface-path') ?: "Interfaces/{$name}Interface.php";
-            $path = $this->normalizePath($path, "{$name}Interface.php");
-            $this->createFromStub($path, 'interface.stub', $name);
-        }
-
-        if ($this->option('trait')) {
-            $path = $this->option('trait-path') ?: "Traits/{$name}Trait.php";
-            $path = $this->normalizePath($path, "{$name}Trait.php");
-            $this->createFromStub($path, 'trait.stub', $name);
-        }
-
-        if ($this->option('request'))
-            $this->call('make:request', ['name' => "{$name}Request"]);
 
         $this->info("✔ All selected files created!");
 
@@ -81,28 +90,62 @@ class MakeUnified extends Command
 
     protected function normalizePath($path, $defaultFilename)
     {
-        // If path doesn't end with .php, it's likely just a directory
         if (!str_ends_with($path, '.php')) {
-            // Remove trailing slash if present
             $path = rtrim($path, '/\\');
-            // Append the filename
             $path .= '/' . $defaultFilename;
         }
-        return $path;
+        return str_replace('\\', '/', $path);
     }
 
-    protected function createFromStub($path, $stubName, $name)
+    protected function createFromStub($relativePath, $stubName, $name, $suffix)
     {
-        $fullPath = app_path($path);
+        $fullPath = app_path($relativePath);
 
-        if (!file_exists(dirname($fullPath)))
-            mkdir(dirname($fullPath), 0777, true);
+        if (File::exists($fullPath) && !$this->option('force')) {
+            $this->error("File already exists: {$relativePath} (Use --force to overwrite)");
+            return;
+        }
 
-        $stubContent = file_get_contents(__DIR__ . "/../Stubs/" . $stubName);
-        $stubContent = str_replace('{{ name }}', $name, $stubContent);
+        // Ensure directory exists
+        File::ensureDirectoryExists(dirname($fullPath));
 
-        file_put_contents($fullPath, $stubContent);
+        // Get Stub Content
+        $stubPath = __DIR__ . "/../Stubs/" . $stubName;
+        if (!File::exists($stubPath)) {
+            $this->error("Stub not found: {$stubName}");
+            return;
+        }
+        
+        $stubContent = File::get($stubPath);
 
-        $this->info("Created: " . $path);
+        // Calculate Namespace and Class
+        $className = basename($fullPath, '.php');
+        $namespace = $this->calculateNamespace($relativePath);
+
+        // Replace placeholders
+        $content = str_replace(
+            ['{{ namespace }}', '{{ class }}', '{{ name }}'],
+            [$namespace, $className, $name],
+            $stubContent
+        );
+
+        File::put($fullPath, $content);
+
+        $this->info("Created: " . $relativePath);
+    }
+
+    protected function calculateNamespace($relativePath)
+    {
+        // Remove filename
+        $dir = dirname($relativePath);
+        
+        if ($dir === '.') {
+            return 'App';
+        }
+
+        // Convert path to namespace (e.g., Core/Logic -> App\Core\Logic)
+        $namespacePath = str_replace('/', '\\', $dir);
+        
+        return 'App\\' . $namespacePath;
     }
 }

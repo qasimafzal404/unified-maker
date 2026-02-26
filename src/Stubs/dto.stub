@@ -1,11 +1,8 @@
 <?php
 
-namespace App\DTO;
+namespace {{ namespace }};
 
-readonly class {{ name }}DTO
+class {{ class }}
 {
-    public function __construct(
-    ) {
-        //
-    }
+    //
 }

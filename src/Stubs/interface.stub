@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Interfaces;
+namespace {{ namespace }};
 
-interface {{ name }}Interface
+interface {{ class }}
 {
     //
 }
