@@ -1,9 +1,9 @@
 <?php
 
-namespace Qasim\UnifiedMaker;
+namespace Qasim404\UnifiedMaker;
 
 use Illuminate\Support\ServiceProvider;
-use Qasim\UnifiedMaker\Console\MakeUnified;
+use Qasim404\UnifiedMaker\Console\MakeUnified;
 
 class UnifiedMakerServiceProvider extends ServiceProvider
 {

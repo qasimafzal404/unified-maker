@@ -1,6 +1,6 @@
 <?php
 
-namespace Qasim\UnifiedMaker\Console;
+namespace Qasim404\UnifiedMaker\Console;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;

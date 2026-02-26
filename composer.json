@@ -1,11 +1,11 @@
 {
-    "name": "qasim/unified-maker",
+    "name": "qasim404/unified-maker",
     "description": "A Laravel package to generate multiple files from one artisan command",
     "type": "library",
     "license": "MIT",
     "autoload": {
         "psr-4": {
-            "Qasim\\UnifiedMaker\\": "src/"
+            "Qasim404\\UnifiedMaker\\": "src/"
         }
     },
     "authors": [
@@ -18,7 +18,7 @@
     "extra": {
         "laravel": {
             "providers": [
-                "Qasim\\UnifiedMaker\\UnifiedMakerServiceProvider"
+                "Qasim404\\UnifiedMaker\\UnifiedMakerServiceProvider"
             ]
         }
     }
